@@ -12,13 +12,18 @@ async def _run(function, *args, **kwargs):
 
 
 class AsyncKariz:
+    """Awaitable client for the KARIZ Queue service. Use as an async context manager or call close()."""
+
     def __init__(self, api_key: str | None = None, url: str | None = None, *, timeout: float = 30.0):
+        """Create a client. api_key defaults to KARIZ_API_KEY; url defaults to KARIZ_URL, KARIZ_QUEUE_URL, then kariz.net:443."""
         self._client = Kariz(api_key, url, timeout=timeout)
 
     def queue(self, name: str) -> "AsyncQueue":
+        """Return an awaitable handle for the named queue."""
         return AsyncQueue(self._client.queue(name))
 
     async def queues(self, page_size: int = 0):
+        """List all queues of the project. Needs queue:manage."""
         iterator = self._client.queues(page_size)
         while True:
             item = await _run(lambda: next(iterator, None))
@@ -27,6 +32,7 @@ class AsyncKariz:
             yield item
 
     async def close(self, timeout: float = 30.0) -> None:
+        """Stop all workers of this client, wait for their running handlers, then close the connection."""
         await _run(self._client.close, timeout)
 
     async def __aenter__(self):
@@ -37,6 +43,8 @@ class AsyncKariz:
 
 
 class AsyncMessage:
+    """Awaitable wrapper around a delivered Message."""
+
     def __init__(self, message):
         self._message = message
         self.id = message.id
@@ -58,6 +66,8 @@ class AsyncMessage:
 
 
 class AsyncWorker:
+    """Awaitable wrapper around a ConsumerWorker; `closed` resolves when it has stopped."""
+
     def __init__(self, worker):
         self._worker = worker
 
@@ -70,6 +80,8 @@ class AsyncWorker:
 
 
 class AsyncQueue:
+    """Awaitable wrapper around a Queue."""
+
     def __init__(self, queue):
         self._queue = queue
         self.name = queue.name
@@ -119,6 +131,10 @@ class AsyncQueue:
         return await _run(self._queue.redrive, message_ids, all=all)
 
     async def consume(self, handler, **options) -> AsyncWorker:
+        """Start consuming messages with an async handler and return the AsyncWorker immediately.
+
+        Accepts the same options as Queue.consume().
+        """
         loop = asyncio.get_running_loop()
 
         def run(message):

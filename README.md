@@ -34,7 +34,7 @@ with Kariz() as kariz:
     worker.close()
 ```
 
-`Kariz()` reads `KARIZ_API_KEY`, and optionally `KARIZ_URL` (then `KARIZ_QUEUE_URL`), defaulting to `kariz.net:443`. Never commit a real key to source control.
+Replace the placeholder with your API key; never commit a real key to source control. The queue must exist before publishing or consuming. `Kariz()` reads `KARIZ_API_KEY`, and optionally `KARIZ_URL` (then `KARIZ_QUEUE_URL`), defaulting to `kariz.net:443`.
 
 ## Authentication
 
@@ -140,7 +140,7 @@ for item in kariz.queues():
     print(item.name, item.status)
 ```
 
-`max_attempts` (1–50) is the number of delivery attempts before a message moves to dead letters. `visibility_timeout_seconds` (1–43200) is how long a delivered message is hidden from other workers.
+`max_attempts` (1–50) is the number of delivery attempts before a message moves to dead letters. `visibility_timeout_seconds` (1–43200) is how long a delivered message is hidden from other workers. Queue updates apply to messages and deliveries made after the change.
 
 ### Dead letters
 
@@ -183,3 +183,8 @@ Errors are `KarizError` instances with a `code`, such as `permission_denied`, `i
 ## License
 
 This package is licensed under the [Apache License, Version 2.0](./LICENSE).
+
+## Links
+
+- [KARIZ](https://kariz.net)
+- [Source code](https://github.com/karizlabs/kariz-sdk-python)

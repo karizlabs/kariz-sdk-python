@@ -13,22 +13,34 @@ QueueStatus = str  # "active", "paused", or "deleting"
 
 
 class ListOptions(TypedDict, total=False):
+    """pageSize is how many items one request fetches; iteration continues through all pages."""
+
     pageSize: int
 
 
 class UpdateQueueOptions(TypedDict, total=False):
+    """Options for update(): status ("active"/"paused"), maxAttempts (1..50), visibilityTimeoutSeconds (1..43200).
+
+    maxAttempts applies to messages sent after the change; visibilityTimeoutSeconds
+    applies to deliveries after the change.
+    """
+
     status: str
     maxAttempts: int
     visibilityTimeoutSeconds: int
 
 
 class NackOptions(TypedDict, total=False):
+    """retryable=False sends the message straight to dead letters. Default True."""
+
     retryable: bool
     errorCode: str
     errorMessage: str
 
 
 class RedriveOptions(TypedDict, total=False):
+    """Either messageIds (a list of IDs, sent in chunks of 100) or all=True."""
+
     messageIds: list[str]
     all: bool
 
@@ -44,6 +56,12 @@ class QueueInfo:
 
 @dataclass(frozen=True)
 class QueueStats(QueueInfo):
+    """Queue configuration plus message counts.
+
+    ready messages can be delivered now; delayed messages are waiting for a delay,
+    a retry backoff or an earlier message of the same group.
+    """
+
     ready: int
     delayed: int
     in_flight: int
@@ -67,12 +85,15 @@ class DeadLetter:
 
 @dataclass(frozen=True)
 class DeadLetterWithData(DeadLetter):
+    """A dead letter with its decoded data (like Message.data) and raw body."""
+
     data: Any
     body: bytes
 
 
 @dataclass(frozen=True)
 class LeaseResult:
+    """Result of extending a message lease: whether it was accepted and until when."""
     accepted: bool
     lease_until: datetime
 
@@ -218,6 +239,7 @@ def get_dead_letter(transport: RpcTransport, name: str, message_id: str) -> Dead
 
 
 def redrive(transport: RpcTransport, name: str, message_ids=None, *, all: bool = False) -> int:
+    """Return how many dead-lettered messages were redriven."""
     total = 0
     if all:
         while True:
@@ -241,6 +263,7 @@ def redrive(transport: RpcTransport, name: str, message_ids=None, *, all: bool =
 
 
 def ack_message(transport: RpcTransport, name: str, message_id: str) -> str:
+    """Return "already_acked" when the message was acknowledged before."""
     require_message_id(message_id)
     response = call(transport, "AckMessage", pb.AckMessageRequest(queue=name, message_id=message_id))
     return response.state
@@ -255,6 +278,7 @@ def nack_message(
     error_code: str = "",
     error_message: str = "",
 ) -> bool:
+    """Return False when the message is not in flight."""
     require_message_id(message_id)
     response = call(
         transport,

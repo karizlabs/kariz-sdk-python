@@ -111,6 +111,12 @@ class DeliveryState:
 
 
 class Message:
+    """A single delivered message.
+
+    data is decoded from body according to content_type (JSON is parsed, text is a
+    string, anything else is bytes). attempt is 1 on the first delivery.
+    """
+
     def __init__(self, *, id: str, data, body: bytes, content_type: str, headers: dict[str, str], attempt: int, group_id: str, state: DeliveryState):
         self.id = id
         self.data = data
@@ -122,11 +128,13 @@ class Message:
         self._state = state
 
     def ack(self) -> None:
+        """Acknowledge the message. Calling it again is a no-op; raises if already nacked."""
         state = self._state
         request = pb.AckMessageRequest(queue=state.queue, message_id=state.message_id)
         state.settle("acked", lambda: state.unary_with_retry("AckMessage", request)).result()
 
     def nack(self, *, retryable: bool = True, error_code: str = "", error_message: str = "") -> None:
+        """Give the message back: retry it, or with retryable=False send it to dead letters."""
         state = self._state
         request = pb.NackMessageRequest(
             queue=state.queue,
@@ -144,6 +152,7 @@ class Message:
         state.settle("nacked", run).result()
 
     def extend_lease(self) -> None:
+        """Add the queue's visibility timeout to the lease once. Raises if no longer in flight."""
         state = self._state
         if state.status != "open":
             raise KarizError("failed_precondition", f"the message was already {state.status}")
@@ -154,6 +163,20 @@ class Message:
 
 
 class ConsumerWorker:
+    """Runs a handler for deliveries on a queue.
+
+    With auto_ack=True (default), returning normally acknowledges the message and
+    raising retries it (or dead-letters it with NonRetryableError). With auto_ack=False,
+    the SDK never settles for you: call message.ack()/message.nack() in the handler or
+    later, or queue.ack(id) from any process. An unsettled message keeps its prefetch
+    slot and returns to the queue if its lease is not renewed.
+
+    Options: prefetch (1 to 100, default 1), lease_duration_seconds (expected queue
+    lease duration, default 60), auto_ack, auto_extend_lease (renews the lease until
+    settlement, default False), and on_error for connection and settlement warnings.
+    The `closed` Future resolves when the worker has stopped.
+    """
+
     def __init__(
         self,
         transport: RpcTransport,
@@ -204,6 +227,7 @@ class ConsumerWorker:
         return self
 
     def close(self, timeout: float = 30.0) -> bool:
+        """Finish running handlers (up to timeout seconds, default 30), then disconnect."""
         with self._close_lock:
             if not self._close_started:
                 self._close_started = True

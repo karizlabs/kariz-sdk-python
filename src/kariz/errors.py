@@ -35,6 +35,8 @@ _CODES = {
 
 
 class KarizError(Exception):
+    """SDK error with a `code` from ERROR_CODES and the underlying `cause` when available."""
+
     def __init__(self, code: KarizErrorCode, message: str, *, cause: BaseException | None = None):
         super().__init__(message)
         self.code = code
