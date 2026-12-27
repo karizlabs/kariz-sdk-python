@@ -210,7 +210,6 @@ class ConsumerWorker:
         self._loop_done = threading.Event()
         self._outbox: queues.Queue | None = None
         self._responses = None
-        self._stream_alive = threading.Event()
         self._loop_thread: threading.Thread | None = None
         self._pool = ThreadPoolExecutor(max_workers=prefetch, thread_name_prefix="kariz-consumer")
         self._inflight = 0
@@ -322,7 +321,6 @@ class ConsumerWorker:
 
     def _session(self) -> bool:
         outbox = self._outbox = queues.Queue()
-        self._stream_alive.set()
         outbox.put(pb.ConsumeRequest(subscribe=pb.Subscribe(queue=self._queue, prefetch=self._prefetch)))
         received = False
         try:
@@ -333,7 +331,6 @@ class ConsumerWorker:
                 received = True
                 self._on_event(response, outbox)
         finally:
-            self._stream_alive.clear()
             outbox.put(None)
         return received
 
@@ -451,22 +448,10 @@ class ConsumerWorker:
         text = str(failure)[:1000]
         self._nack(outbox, delivery, retryable, name, text)
 
-    def _write_on_stream(self, outbox, command) -> bool:
-        if self._closing or not self._stream_alive.is_set() or self._outbox is not outbox:
-            return False
-        try:
-            outbox.put(command)
-            return True
-        except Exception:
-            return False
-
     def _unary_with_retry(self, method: str, request):
         return retry_unary(lambda: self._transport.unary(method, request), attempts=5, base_seconds=0.3)
 
     def _ack(self, outbox, delivery) -> None:
-        command = pb.ConsumeRequest(ack=pb.Ack(delivery_token=delivery.delivery_token))
-        if self._write_on_stream(outbox, command):
-            return
         request = pb.AckMessageRequest(queue=self._queue, message_id=delivery.message_id)
         try:
             self._unary_with_retry("AckMessage", request)
@@ -474,16 +459,6 @@ class ConsumerWorker:
             self._report(from_rpc(error))
 
     def _nack(self, outbox, delivery, retryable: bool, error_code: str, error_message: str) -> None:
-        command = pb.ConsumeRequest(
-            nack=pb.Nack(
-                delivery_token=delivery.delivery_token,
-                retryable=retryable,
-                error_code=error_code[:200],
-                error_message=error_message[:1000],
-            )
-        )
-        if self._write_on_stream(outbox, command):
-            return
         request = pb.NackMessageRequest(
             queue=self._queue,
             message_id=delivery.message_id,

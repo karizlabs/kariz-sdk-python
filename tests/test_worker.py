@@ -106,20 +106,20 @@ def test_stream_ack_and_nack(server):
         queue.send({"n": 1}, message_id="m1")
         worker = queue.consume(seen.append)
         wait_for(lambda: len(seen) == 1)
-        wait_for(lambda: len(fake.stream_acks) == 1)
-        assert fake.stream_acks == ["tok-m1"]
+        wait_for(lambda: len(fake.acked) == 1)
+        assert fake.acked == ["m1"]
         assert worker.close(5)
 
         queue.send({"n": 2}, message_id="m2")
         worker = queue.consume(lambda m: (_ for _ in ()).throw(ValueError("boom")))
-        wait_for(lambda: len(fake.stream_nacks) == 1)
-        assert fake.stream_nacks[0] == ("tok-m2", True, "ValueError", "boom")
+        wait_for(lambda: len(fake.nacked) == 1)
+        assert fake.nacked[0] == ("m2", True, "ValueError", "boom")
         assert worker.close(5)
 
         queue.send({"n": 3}, message_id="m3")
         worker = queue.consume(lambda m: (_ for _ in ()).throw(NonRetryableError("bad")))
-        wait_for(lambda: len(fake.stream_nacks) == 2)
-        assert fake.stream_nacks[1] == ("tok-m3", False, "NonRetryableError", "bad")
+        wait_for(lambda: len(fake.nacked) == 2)
+        assert fake.nacked[1] == ("m3", False, "NonRetryableError", "bad")
         assert worker.close(5)
 
 

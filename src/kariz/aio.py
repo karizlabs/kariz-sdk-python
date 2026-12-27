@@ -93,7 +93,7 @@ class AsyncQueue:
         return await _run(self._queue.send, data, **options)
 
     async def ack(self, message_id: str) -> str:
-        await _run(self._queue.ack, message_id)
+        return await _run(self._queue.ack, message_id)
 
     async def nack(self, message_id: str, **options) -> bool:
         return await _run(self._queue.nack, message_id, **options)
