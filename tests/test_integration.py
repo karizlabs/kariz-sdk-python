@@ -32,16 +32,15 @@ def wait_for(check, timeout=15.0):
     raise AssertionError("timed out waiting for condition")
 
 
-def collect(queue, count, handler=lambda m: None, **options):
+def collect(queue, count, handler=lambda m: None, *, timeout=20, **options):
     seen = []
 
     def run(message):
         seen.append(message)
-        if len(seen) >= count:
-            handler(message)
+        handler(message)
 
     worker = queue.consume(run, on_error=lambda error: None, **options)
-    wait_for(lambda: len(seen) >= count, 20)
+    wait_for(lambda: len(seen) >= count, timeout)
     assert worker.close(10)
     return seen
 
@@ -69,7 +68,7 @@ def test_retry_then_success(queue):
         if message.attempt == 1:
             raise ValueError("boom")
 
-    assert [m.attempt for m in collect(queue, 2, fail_first)] == [1, 2]
+    assert [m.attempt for m in collect(queue, 2, fail_first, timeout=30)] == [1, 2]
 
 
 def test_non_retryable(queue):
