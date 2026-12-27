@@ -1,0 +1,15 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "kariz"
+version = "0.1.0"
+description = "Official Python SDK for KARIZ Queue"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+dependencies = ["grpcio>=1.71.2", "protobuf>=5.29"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kariz"]
