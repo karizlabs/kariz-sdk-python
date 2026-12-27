@@ -28,9 +28,7 @@ with Kariz(api_key="YOUR_KARIZ_API_KEY") as kariz:
         print(message.data)
 
     worker = queue.consume(handle, prefetch=10)
-
-    # During shutdown:
-    worker.close()
+    worker.join()  # keeps running until Ctrl+C
 ```
 
 Replace the placeholder with your API key; never commit a real key to source control. The queue must exist before publishing or consuming.
@@ -170,7 +168,7 @@ async def main():
             print(message.data)
 
         worker = await queue.consume(handle)
-        await worker.close()
+        await worker.closed  # keeps running until the worker stops
 
 asyncio.run(main())
 ```
