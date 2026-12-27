@@ -9,37 +9,13 @@ description = "Official Python SDK for KARIZ Queue"
 readme = "README.md"
 requires-python = ">=3.9"
 license = "Apache-2.0"
-license-files = ["LICENSE"]
-authors = [{ name = "KARIZ Labs" }]
-keywords = ["kariz", "queue", "messaging", "grpc", "sdk"]
-classifiers = [
-    "Development Status :: 4 - Beta",
-    "Intended Audience :: Developers",
-    "Operating System :: OS Independent",
-    "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.9",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
-    "Programming Language :: Python :: 3.13",
-    "Topic :: Software Development :: Libraries :: Python Modules",
-    "Typing :: Typed",
-]
 dependencies = ["grpcio>=1.71.2", "protobuf>=5.29"]
-
-[project.urls]
-Homepage = "https://kariz.net"
-Repository = "https://github.com/karizlabs/kariz-sdk-python"
-Issues = "https://github.com/karizlabs/kariz-sdk-python/issues"
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/kariz"]
-
-[tool.hatch.build.targets.sdist]
-include = ["/src", "/tests", "/proto", "/README.md", "/LICENSE", "/pyproject.toml"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
