@@ -65,7 +65,7 @@ def test_ack_survives_disconnect():
             if len(seen) == 1:
                 proxy.drop()
 
-        worker = queue.worker(handler, on_error=errors.append)
+        worker = queue.consume(handler, on_error=errors.append)
         time.sleep(4)
         queue.send(2)
         time.sleep(3)
@@ -79,14 +79,15 @@ def test_invalid_payload_goes_to_dead_letters():
     with Kariz() as client:
         queue = client.queue(name())
         queue.create()
-        client._call(
+        client._transport.unary(
             "Publish",
             pb.PublishRequest(queue=queue.name, payload=b"{oops", content_type="application/json", message_id="bad"),
         )
-        worker = queue.worker(lambda message: None, on_error=lambda error: None)
+        worker = queue.consume(lambda message: None, on_error=lambda error: None)
         time.sleep(3)
         assert worker.close(10)
         assert [d.message_id for d in queue.dead_letters()] == ["bad"]
+        assert queue.dead_letter("bad").last_error_code == "NonRetryableError"
 
 
 def test_scheduled_at():
@@ -109,14 +110,12 @@ def test_asyncio():
             async def handler(message):
                 got.append(message.data)
 
-            task = asyncio.create_task(queue.consume(handler))
+            worker = await queue.consume(handler)
             for _ in range(100):
                 if len(got) == 3:
                     break
                 await asyncio.sleep(0.1)
-            task.cancel()
-            with pytest.raises(asyncio.CancelledError):
-                await task
+            await worker.close(10)
             assert (await queue.info()).ready == 0
         assert sorted(got) == [0, 1, 2]
 
