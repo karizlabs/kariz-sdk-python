@@ -1,4 +1,4 @@
-# kariz
+# kariz-queue-sdk
 
 The official KARIZ Queue client for Python. Publish messages, run workers, manage queues, and inspect or redrive dead letters.
 
@@ -9,8 +9,7 @@ The official KARIZ Queue client for Python. Publish messages, run workers, manag
 ## Install
 
 ```sh
-pip install kariz
-export KARIZ_API_KEY="YOUR_KARIZ_API_KEY"
+pip install kariz-queue-sdk
 ```
 
 ## Quick start
@@ -20,7 +19,7 @@ Create a queue in KARIZ or with `queue.create()` (requires the `queue:create` sc
 ```python
 from kariz import Kariz
 
-with Kariz() as kariz:
+with Kariz(api_key="YOUR_KARIZ_API_KEY") as kariz:
     queue = kariz.queue("welcome-emails")
 
     queue.send({"to": "user@example.com", "template": "welcome"})
@@ -34,7 +33,7 @@ with Kariz() as kariz:
     worker.close()
 ```
 
-Replace the placeholder with your API key; never commit a real key to source control. The queue must exist before publishing or consuming. `Kariz()` reads `KARIZ_API_KEY`, and optionally `KARIZ_URL` (then `KARIZ_QUEUE_URL`), defaulting to `kariz.net:443`.
+Replace the placeholder with your API key; never commit a real key to source control. The queue must exist before publishing or consuming.
 
 ## Authentication
 

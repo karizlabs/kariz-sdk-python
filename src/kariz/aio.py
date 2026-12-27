@@ -15,7 +15,7 @@ class AsyncKariz:
     """Awaitable client for the KARIZ Queue service. Use as an async context manager or call close()."""
 
     def __init__(self, api_key: str | None = None, url: str | None = None, *, timeout: float = 30.0):
-        """Create a client. api_key defaults to KARIZ_API_KEY; url defaults to KARIZ_URL, KARIZ_QUEUE_URL, then kariz.net:443."""
+        """Create a client. api_key defaults to KARIZ_API_KEY; url defaults to KARIZ_URL, then KARIZ_QUEUE_URL, then kariz.net:443."""
         self._client = Kariz(api_key, url, timeout=timeout)
 
     def queue(self, name: str) -> "AsyncQueue":
