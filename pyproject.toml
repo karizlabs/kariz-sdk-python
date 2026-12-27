@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "kariz"
-version = "0.1.1"
+version = "0.0.0"
 description = "Official Python SDK for KARIZ Queue"
 readme = "README.md"
 requires-python = ">=3.9"
