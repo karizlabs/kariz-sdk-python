@@ -1,4 +1,4 @@
-# kariz-queue-sdk
+# kariz-sdk-python
 
 The official KARIZ Queue client for Python. Publish messages, run workers, manage queues, and inspect or redrive dead letters.
 
@@ -9,7 +9,7 @@ The official KARIZ Queue client for Python. Publish messages, run workers, manag
 ## Install
 
 ```sh
-pip install kariz-queue-sdk
+pip install kariz-sdk-python
 ```
 
 ## Quick start
