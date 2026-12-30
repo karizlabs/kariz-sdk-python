@@ -184,4 +184,5 @@ This package is licensed under the [Apache License, Version 2.0](./LICENSE).
 ## Links
 
 - [KARIZ](https://kariz.net)
+- [PyPI package](https://pypi.org/project/kariz-sdk-python)
 - [Source code](https://github.com/karizlabs/kariz-sdk-python)
